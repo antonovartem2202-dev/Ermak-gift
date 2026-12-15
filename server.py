@@ -265,6 +265,26 @@ async def admin_history(m: Message):
         f"{time.strftime('%d.%m %H:%M', time.localtime(ts))}: {delta:+} ★ · {kind} · {ref}" for ts,delta,kind,ref in rows
     ))
 
+@dp.message(Command("addstars"))
+async def admin_addstars(m: Message):
+    if not is_admin(m):
+        return
+    try:
+        _, uid_s, stars_s = m.text.split()
+        uid, stars = int(uid_s), int(stars_s)
+        if stars == 0 or not (-1000000 <= stars <= 1000000):
+            raise ValueError()
+    except Exception:
+        return await m.answer("Формат: /addstars TELEGRAM_ID STARS")
+    ref = f"manual_add:{m.from_user.id}:{uid}:{stars}:{secrets.token_hex(4)}"
+    if not credit(uid, stars, "manual_admin", ref):
+        return await m.answer("Не удалось изменить баланс.")
+    await m.answer(f"Начислено {stars:+} ★ пользователю {uid}. Баланс: {balance(uid)} ★")
+    try:
+        await bot.send_message(uid, f"На ваш баланс зачислено {stars:+} ★. Текущий баланс: {balance(uid)} ★")
+    except Exception:
+        pass
+
 @dp.message(CommandStart())
 async def start(m: Message):
     await m.answer("<b>ERMAK</b> — кейсы, апгрейд и подарки за ★", parse_mode="HTML", reply_markup=InlineKeyboardMarkup(
